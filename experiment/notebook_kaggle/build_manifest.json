@@ -1,0 +1,82 @@
+[
+  {
+    "file": "00_PREPARE_SHARED_CACHE.ipynb",
+    "role": "prepare",
+    "method": "prepare",
+    "cells": 22,
+    "bytes": 211375,
+    "sha256": "2e056522c801a1749b745559ddec8a2efa40334e43b18a1c628db91792083bce"
+  },
+  {
+    "file": "01_BASE.ipynb",
+    "role": "method",
+    "method": "base",
+    "cells": 40,
+    "bytes": 327649,
+    "sha256": "c8458659cea2d66647b2569933544752c745aea2998dd635eb1a6af6001b22f0"
+  },
+  {
+    "file": "02_FLOW_DPO.ipynb",
+    "role": "method",
+    "method": "flow_dpo",
+    "cells": 43,
+    "bytes": 362663,
+    "sha256": "f9ae1cc18272aa3912bc707c0da8a20a4b5b3d6954544f73653a913063545d65"
+  },
+  {
+    "file": "03_FLOW_GRPO.ipynb",
+    "role": "method",
+    "method": "flow_grpo",
+    "cells": 47,
+    "bytes": 387951,
+    "sha256": "b8ae704140aa3ba821bf17d97835b3df98d07d2feafd5c2dd5944fef5f46fc87"
+  },
+  {
+    "file": "04_DGPO.ipynb",
+    "role": "method",
+    "method": "dgpo",
+    "cells": 48,
+    "bytes": 389809,
+    "sha256": "4d275b8aab6c1e558c3307afa46987797e34a444c437bd6e16ea018249ef8574"
+  },
+  {
+    "file": "05_TDP.ipynb",
+    "role": "method",
+    "method": "tdp",
+    "cells": 45,
+    "bytes": 379264,
+    "sha256": "dc62480eadc9844392c34c9090293f6c37f89c71f57aac0efbfdda65d482a66e"
+  },
+  {
+    "file": "06_SR_FLOW_R1.ipynb",
+    "role": "method",
+    "method": "sr_flow_r1",
+    "cells": 44,
+    "bytes": 357219,
+    "sha256": "c04f9e00749cd58ead43044ac7f7a5c5d5d2162c639557921922ae24e9bff901"
+  },
+  {
+    "file": "07_SR_FLOW_R2.ipynb",
+    "role": "method",
+    "method": "sr_flow_r2",
+    "cells": 50,
+    "bytes": 409906,
+    "sha256": "ae895f81830ad807f3e905164ebf63b321053b094a645abc2c50aa6d9d5b8cb7"
+  },
+  {
+    "file": "08_RECT_FLOW.ipynb",
+    "role": "method",
+    "method": "rect_flow",
+    "cells": 47,
+    "bytes": 386837,
+    "sha256": "63660d7f5afc7c900811db9e4051eb6eb16d2355dce6830ec98b6c833d66a237"
+  },
+  {
+    "file": "09_COMPARE_ALL_METHODS.ipynb",
+    "role": "report",
+    "method": "report",
+    "cells": 19,
+    "bytes": 75807,
+    "sha256": "64485dc52b45a517733608010b811ee3782bab4fbed9f187ae7d952a4474a644"
+  }
+]

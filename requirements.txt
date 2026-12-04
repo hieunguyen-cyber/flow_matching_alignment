@@ -1,0 +1,26 @@
+# Core ML / Diffusers stack (pinned to match Kaggle SD3.5 benchmark protocol)
+torch>=2.1.0
+torchvision>=0.16.0
+diffusers==0.35.1
+transformers==4.56.2
+peft==0.17.1
+accelerate==1.10.1
+huggingface_hub==0.35.3
+datasets==4.1.1
+sentencepiece==0.2.1
+open-clip-torch==2.32.0
+lpips==0.1.4
+ftfy>=6.1
+regex
+braceexpand
+numpy
+pandas
+pillow
+tqdm
+
+# Note: install hpsv2 separately without dependency overrides:
+#   pip install --no-deps hpsv2==1.2.0
+
+# Dev / testing
+pytest>=8
+nbformat>=5.10
