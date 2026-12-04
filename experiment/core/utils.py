@@ -150,8 +150,10 @@ def assert_nonzero_adapter_or_sidecar(
     """Fails closed if a trained LoRA adapter or sidecar checkpoint has zero/non-finite drift weights."""
     import torch
 
+    from experiment.config import LORA_CHECKPOINT_METHODS
+
     v_norm = variant.strip().lower()
-    if v_norm in ("rect_flow", "flow_dpo", "flow_grpo", "dgpo"):
+    if v_norm in LORA_CHECKPOINT_METHODS:
         if denoiser is None:
             raise ValueError(f"Denoiser is required to verify LoRA weights for '{variant}'")
         lora_a_params = []

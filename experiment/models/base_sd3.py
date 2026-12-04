@@ -357,7 +357,8 @@ def load_native_generation(
     model_revision: Optional[str] = None,
     **kwargs: Any,
 ) -> Tuple[Any, UnifiedFlowMatchingSteeringInterface]:
-    """Loads cached SD3.5 pipeline + method-specific LoRA checkpoint for generation."""
+    """Loads cached SD3.5 pipeline + method-specific LoRA/sidecar checkpoint for generation."""
+    from experiment.config import LORA_CHECKPOINT_METHODS, SIDECAR_CHECKPOINT_METHODS
     from experiment.models import get_model
 
     if config.dry_run or config.drop_t5:
@@ -373,7 +374,7 @@ def load_native_generation(
         model_revision=model_revision,
     )
     steerer = get_model(variant)
-    if variant in ("flow_dpo", "flow_grpo", "dgpo", "rect_flow"):
+    if variant in LORA_CHECKPOINT_METHODS:
         if not checkpoint:
             raise FileNotFoundError(variant)
         load_unified_lora_checkpoint(
@@ -382,8 +383,15 @@ def load_native_generation(
             expected_variant=variant,
             expected_family="sd35",
         )
+    elif variant in SIDECAR_CHECKPOINT_METHODS:
+        if not checkpoint:
+            raise FileNotFoundError(variant)
+        if variant == "pfm" and hasattr(steerer, "load_pfm_checkpoint"):
+            steerer.load_pfm_checkpoint(Path(checkpoint), train_device)
+        elif variant == "pc_diffusion" and hasattr(steerer, "load_classifier_checkpoint"):
+            steerer.load_classifier_checkpoint(Path(checkpoint), train_device)
     steerer.to(train_device)
     steerer.prepare_pipeline(pipe, device=train_device)
-    if variant in ("flow_dpo", "flow_grpo", "dgpo", "rect_flow"):
+    if variant in LORA_CHECKPOINT_METHODS:
         assert_nonzero_adapter_or_sidecar(variant, denoiser=pipe.transformer, steering_model=steerer)
     return pipe, steerer

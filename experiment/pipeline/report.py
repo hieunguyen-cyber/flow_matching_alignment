@@ -1,4 +1,4 @@
-"""Paired prompt-level bootstrap comparison report across all 8 methods."""
+"""Paired prompt-level bootstrap comparison report across all benchmark methods."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def paired_prompt_bootstrap(
 
 
 def execute_report(state: SessionState, seed: int) -> List[Dict[str, Any]]:
-    """Verifies all 8 methods' scores for `seed` and computes paired bootstrap comparison report."""
+    """Verifies all benchmark methods' scores for `seed` and computes paired bootstrap comparison report."""
     cfg = state.config
     proto = cfg.protocol
     root = cfg.run_root / f"seed_{seed}"

@@ -67,10 +67,20 @@ def compute_weighted_dgpo_loss(
     if std <= 1e-8:
         raise ValueError("All group rewards are tied; no preference signal")
     advantages = (centered / std).detach()
+    pos_weights = torch.clamp(advantages, min=0.0)
+    neg_weights = torch.clamp(-advantages, min=0.0)
+    pos_sum = pos_weights.sum()
+    neg_sum = neg_weights.sum()
+    if pos_sum <= 1e-8 or neg_sum <= 1e-8:
+        raise ValueError("DGPO requires non-empty positive and negative advantage partitions")
+    w_pos = pos_weights / pos_sum
+    w_neg = neg_weights / neg_sum
     dims = tuple(range(1, v_active.ndim))
     active_error = (v_active.float() - target.float()).square().mean(dim=dims)
     ref_error = (v_ref.detach().float() - target.float()).square().mean(dim=dims)
-    margin = -(advantages * (active_error - ref_error)).mean()
+    delta = active_error - ref_error
+    # DGPO Eq. 17 group preference margin over balanced positive (G+) and negative (G-) partitions
+    margin = (w_neg * delta).sum() - (w_pos * delta).sum()
     loss = -F.logsigmoid(beta_dpo * margin)
     return loss, {"loss_dgpo": float(loss.detach()), "group_margin": float(margin.detach())}
 
@@ -82,7 +92,7 @@ class DGPOAdapter:
         self,
         group_size: int = 4,
         rollout_cfg_scale: float = 4.5,
-        beta_dpo: float = 2000.0,
+        beta_dpo: float = 100.0,
     ) -> None:
         self.group_size = group_size
         self.rollout_cfg_scale = float(rollout_cfg_scale)
@@ -139,7 +149,7 @@ def train_sd35_dgpo(
     steps: int = 20,
     group_size: int = 4,
     rollout_cfg_scale: float = 4.5,
-    beta_dpo: float = 2000.0,
+    beta_dpo: float = 100.0,
     rollout_steps: int = 8,
     resolution: int = 512,
     lr: float = 2e-5,

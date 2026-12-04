@@ -87,6 +87,7 @@ def train_sd35_flow_dpo(
     grad_accum: int = 4,
     lr: float = 5e-5,
     beta: float = 2000.0,
+    timestep_sampling: str = "logit_normal",
     rank: int = 16,
     alpha: float = 32.0,
     max_grad_norm: float = 1.0,
@@ -137,7 +138,13 @@ def train_sd35_flow_dpo(
             "pooled_projections": pooled_all[idx].to(device=dev),
         }
         x_noise = torch.randn_like(x_w)
-        sigma = torch.rand(x_w.shape[0], 1, 1, 1, device=dev, dtype=torch.float32) * 0.998 + 0.001
+        if timestep_sampling == "logit_normal":
+            u_norm = torch.randn(x_w.shape[0], 1, 1, 1, device=dev, dtype=torch.float32)
+            sigma = torch.sigmoid(u_norm).clamp(0.001, 0.999)
+        elif timestep_sampling == "uniform":
+            sigma = torch.rand(x_w.shape[0], 1, 1, 1, device=dev, dtype=torch.float32) * 0.998 + 0.001
+        else:
+            raise ValueError(f"Unknown timestep_sampling: {timestep_sampling!r}")
         sigma_batch = sigma.reshape(x_w.shape[0])
         x_sigma_w = interpolate_path(x_w, x_noise, sigma)
         x_sigma_l = interpolate_path(x_l, x_noise, sigma)

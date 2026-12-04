@@ -13,15 +13,21 @@ import module dự án lúc chạy trên Kaggle. Notebook gốc được giữ n
 | `02_FLOW_DPO.ipynb` | Train/tái dùng checkpoint Flow-DPO → sinh ảnh → chấm |
 | `03_FLOW_GRPO.ipynb` | Train/tái dùng checkpoint Flow-GRPO → sinh ảnh → chấm |
 | `04_DGPO.ipynb` | Train/tái dùng checkpoint DGPO → sinh ảnh → chấm |
-| `05_TDP.ipynb` | Train/tái dùng checkpoint TDP → sinh ảnh → chấm |
-| `06_SR_FLOW_R1.ipynb` | SR-R1 guidance lúc sinh ảnh, không train |
-| `07_SR_FLOW_R2.ipynb` | Thu thập teacher targets + train SR-R2 → sinh ảnh → chấm |
-| `08_RECT_FLOW.ipynb` | Train/tái dùng checkpoint ReCT-Flow → sinh ảnh → chấm |
-| `09_COMPARE_ALL_METHODS.ipynb` | Gộp 8 output, kiểm tra đầy đủ và bootstrap so sánh; chạy CPU |
+| `05_LINEAR_DPO.ipynb` | Train/tái dùng checkpoint Linear-DPO (EMA ref) → sinh ảnh → chấm |
+| `06_PNAPO.ipynb` | Off-policy noise-tracked self-play + train PNAPO → sinh ảnh → chấm |
+| `07_PFM.ipynb` | Train mạng latent flow PFM (giữ nguyên SD3.5) → sinh ảnh + refine → chấm |
+| `08_RECT_FLOW.ipynb` | Train/tái dùng checkpoint ReCT-Flow (method chính) → sinh ảnh → chấm |
+| `09_PC_DIFFUSION.ipynb` | Train Preference Classifier (reference-free) → guided sampling → chấm |
+| `10_FLOWCHEF.ipynb` | Training-free FlowChef vector-field steering → sinh ảnh → chấm |
+| `11_FK_FLOW.ipynb` | Training-free Feynman-Kac-Flow SMC particle steering → sinh ảnh → chấm |
+| `12_OGFM.ipynb` | Training-free OGFM covariance-weighted flow guidance → sinh ảnh → chấm |
+| `13_STEERING_FIELD.ipynb` | Training-free Steering Fields adaptive attract-repel velocity → sinh ảnh → chấm |
+| `14_ALIGNFLOW.ipynb` | Stage 1 SDOT dual weights + Stage 2 OT-coupled FM LoRA → sinh ảnh → chấm |
+| `15_FMRG.ipynb` | Flow Map LoRA self-distillation + FMRG deterministic OC guidance → sinh ảnh → chấm |
+| `16_MFM.ipynb` | Meta Flow Maps GLASS + Doob h-transform LoRA & steering → sinh ảnh → chấm |
+| `17_COMPARE_ALL_METHODS.ipynb` | Gộp 16 output, kiểm tra đầy đủ và bootstrap so sánh; chạy CPU |
 
-Các notebook method chạy độc lập với nhau sau khi có cache chung. Thứ tự 01–08
-không bắt buộc. Mỗi notebook chỉ chứa trainer của method đó và các dependency
-cần dùng; SR-R2 vẫn giữ các hàm SR-R1 phục vụ teacher đúng như notebook gốc.
+Các notebook method chạy độc lập với nhau sau khi có cache chung. Thứ tự không bắt buộc. Mỗi notebook chỉ chứa trainer của method đó và các dependency cần dùng.
 
 ## Dùng ngay output của lần chạy đang có
 
@@ -111,10 +117,10 @@ chủ động bắt đầu lại.
 
 ## Phạm vi kết quả giữ nguyên
 
-- 200 test prompt, 4 image seed; **6.400 ảnh cho 8 method/một training seed**.
+- 200 test prompt, 4 image seed; **12.800 ảnh cho 16 method/một training seed**.
 - Mặc định một training seed: `[2026]`. Muốn hoàn tất 3 seed nghiên cứu, lần lượt
   chọn `[2027]`, `[2028]` ở cell protocol và thực hiện các notebook tương ứng;
-  toàn bộ mục tiêu là 19.200 ảnh. Notebook tổng hợp báo cáo từng training seed
+  toàn bộ mục tiêu là 38.400 ảnh. Notebook tổng hợp báo cáo từng training seed
   riêng theo cách bản gốc, không coi image seed là training seed độc lập.
 - Giữ nguyên train budgets, solver, CFG, resolution, reward, CLIP-L/G + T5,
   token audit, evaluator và prompt-level bootstrap.

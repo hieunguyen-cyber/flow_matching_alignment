@@ -4,55 +4,143 @@
     "role": "prepare",
     "method": "prepare",
     "cells": 22,
-    "bytes": 211375,
-    "sha256": "2e056522c801a1749b745559ddec8a2efa40334e43b18a1c628db91792083bce"
+    "bytes": 215251,
+    "sha256": "9bd2e92ee6685afef27a4661b28710748155705c11b80c270319393e7f45a021"
   },
   {
     "file": "01_BASE.ipynb",
     "role": "method",
     "method": "base",
     "cells": 40,
-    "bytes": 327649,
-    "sha256": "c8458659cea2d66647b2569933544752c745aea2998dd635eb1a6af6001b22f0"
+    "bytes": 332125,
+    "sha256": "5c93c27712e1e10e808623853f81329af3c2a388640779d3982b09418f9e19ea"
   },
   {
     "file": "02_FLOW_DPO.ipynb",
     "role": "method",
     "method": "flow_dpo",
-    "cells": 43,
-    "bytes": 362663,
-    "sha256": "f9ae1cc18272aa3912bc707c0da8a20a4b5b3d6954544f73653a913063545d65"
+    "cells": 49,
+    "bytes": 405086,
+    "sha256": "5fc37e13c2163dc7ff44283d6de63b6283cfa1f61574332f971fddf265297ad0"
   },
   {
     "file": "03_FLOW_GRPO.ipynb",
     "role": "method",
     "method": "flow_grpo",
-    "cells": 47,
-    "bytes": 387951,
-    "sha256": "b8ae704140aa3ba821bf17d97835b3df98d07d2feafd5c2dd5944fef5f46fc87"
+    "cells": 49,
+    "bytes": 413431,
+    "sha256": "a3064437c5f6871292d69b49c39c79a0e8473f90129ea8f22e64577d457912d4"
   },
   {
     "file": "04_DGPO.ipynb",
     "role": "method",
     "method": "dgpo",
-    "cells": 48,
-    "bytes": 389809,
-    "sha256": "4d275b8aab6c1e558c3307afa46987797e34a444c437bd6e16ea018249ef8574"
+    "cells": 49,
+    "bytes": 410525,
+    "sha256": "e3cb1e7be5766396b2c94206a80b0bda3729ebaf8d7cffbccfd6fb78e011d5fe"
+  },
+  {
+    "file": "05_LINEAR_DPO.ipynb",
+    "role": "method",
+    "method": "linear_dpo",
+    "cells": 49,
+    "bytes": 408148,
+    "sha256": "bd9ca92deae9ef2137904794d38e8de42ac68f25aa911c72a4924fd1c7f9a01e"
+  },
+  {
+    "file": "06_PNAPO.ipynb",
+    "role": "method",
+    "method": "pnapo",
+    "cells": 49,
+    "bytes": 411998,
+    "sha256": "48c3b5158dc57f85de61236538b9c49977ebbdef6b23c0032760b1567aaf7eb4"
+  },
+  {
+    "file": "07_PFM.ipynb",
+    "role": "method",
+    "method": "pfm",
+    "cells": 49,
+    "bytes": 410256,
+    "sha256": "28f30a3d42ebb24d6f6f529dabc6193c55d4440b8eac2aee318114bbb37699eb"
   },
   {
     "file": "08_RECT_FLOW.ipynb",
     "role": "method",
     "method": "rect_flow",
     "cells": 47,
-    "bytes": 386837,
-    "sha256": "63660d7f5afc7c900811db9e4051eb6eb16d2355dce6830ec98b6c833d66a237"
+    "bytes": 391614,
+    "sha256": "b8e129832d01d8e96bf52ec76d029e97925b2c4e3ed609e7138d3825130ab40c"
   },
   {
-    "file": "09_COMPARE_ALL_METHODS.ipynb",
+    "file": "09_PC_DIFFUSION.ipynb",
+    "role": "method",
+    "method": "pc_diffusion",
+    "cells": 49,
+    "bytes": 414897,
+    "sha256": "bdf908b6cd678cbbbed751274d8bafca72d89771e40c158ddb7c45c4982c6db9"
+  },
+  {
+    "file": "10_FLOWCHEF.ipynb",
+    "role": "method",
+    "method": "flowchef",
+    "cells": 49,
+    "bytes": 403246,
+    "sha256": "fccf69cb0f4a089078de21a1f133574c74afebf46b4af4d66ab2877ca6936b53"
+  },
+  {
+    "file": "11_FK_FLOW.ipynb",
+    "role": "method",
+    "method": "fk_flow",
+    "cells": 49,
+    "bytes": 408834,
+    "sha256": "79a0cf09babaf6a16126c39ecec3f34b59c0bf297bb6be98313ef89238d57c66"
+  },
+  {
+    "file": "12_OGFM.ipynb",
+    "role": "method",
+    "method": "ogfm",
+    "cells": 49,
+    "bytes": 407172,
+    "sha256": "14717b0ab0ab321db532d8e083cfa4844aa26689a404eb78b16c1238f3c09385"
+  },
+  {
+    "file": "13_STEERING_FIELD.ipynb",
+    "role": "method",
+    "method": "steering_field",
+    "cells": 49,
+    "bytes": 404623,
+    "sha256": "fff6fb5075f5e2787c95500e220ec67c052de5c382cad0eac4c4d2adecd063ce"
+  },
+  {
+    "file": "14_ALIGNFLOW.ipynb",
+    "role": "method",
+    "method": "alignflow",
+    "cells": 49,
+    "bytes": 408398,
+    "sha256": "cca46fd80d77884c07425c736bfc24b8082c435f071d06b78626806fcab7d28e"
+  },
+  {
+    "file": "15_FMRG.ipynb",
+    "role": "method",
+    "method": "fmrg",
+    "cells": 49,
+    "bytes": 416118,
+    "sha256": "8938f2c9816f06d933084d368738a611ca4a442d5a981aa4d9da6ca5892a8e10"
+  },
+  {
+    "file": "16_MFM.ipynb",
+    "role": "method",
+    "method": "mfm",
+    "cells": 49,
+    "bytes": 418618,
+    "sha256": "b25d139e040e94449195d196ea85f774ef727f260ab95a5200aa4f8aea3cd68e"
+  },
+  {
+    "file": "17_COMPARE_ALL_METHODS.ipynb",
     "role": "report",
     "method": "report",
     "cells": 19,
-    "bytes": 75807,
-    "sha256": "64485dc52b45a517733608010b811ee3782bab4fbed9f187ae7d952a4474a644"
+    "bytes": 79683,
+    "sha256": "bb2e393a325560bf8769c9a6d84fcfabb75e6164588d0c07c9530cac75bdee07"
   }
 ]

@@ -449,9 +449,13 @@ def prepare_shared_assets(state: SessionState) -> bool:
     """Verifies existing shared cache or builds it if auto_prepare=True (or role='prepare')."""
     import torch
 
+    from experiment.config import OFFLINE_CACHE_METHODS, TRAINABLE_METHODS
+
     cfg = state.config
-    need_pairs = cfg.role == "prepare" or cfg.method == "flow_dpo"
-    need_online = cfg.role == "prepare" or cfg.method in ("flow_grpo", "dgpo", "rect_flow")
+    need_pairs = cfg.role == "prepare" or cfg.method in OFFLINE_CACHE_METHODS
+    need_online = cfg.role == "prepare" or (
+        cfg.method in TRAINABLE_METHODS and cfg.method not in OFFLINE_CACHE_METHODS
+    )
 
     pair_path = cfg.run_root / "preference_cache.pt"
     pair_ok = pair_path.exists() and pair_path.with_suffix(".sha256").exists()

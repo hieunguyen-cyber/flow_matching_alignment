@@ -11,17 +11,20 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from experiment.baselines import METHOD_SPECS, list_methods
+from experiment.baselines import METHOD_SPECS, get_trainer, list_methods
 from experiment.config import (
     DEFAULT_DATA_DIR,
     DEFAULT_PROTOCOL_CONFIG,
+    INFERENCE_ONLY_METHODS,
     METHODS,
     REPO_ROOT,
     SOURCE_SHA256,
+    TRAINABLE_METHODS,
     ExperimentConfig,
     load_eval_manifest,
     load_exclusion_manifests,
 )
+from experiment.models import get_model, get_model_registry
 from experiment.core.utils import normalized_prompt, save_json, validate_splits
 from experiment.run import main as cli_main
 from experiment.setup import initialize_protocol, selected_artifact, validate_protocol_payload
@@ -33,7 +36,7 @@ class TestRepositoryStructure(unittest.TestCase):
         manifest_path = nb_dir / "build_manifest.json"
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(manifest), 7)
+        self.assertEqual(len(manifest), 18)
         for entry in manifest:
             nb_path = nb_dir / entry["file"]
             self.assertTrue(nb_path.is_file(), f"Missing notebook: {nb_path}")
@@ -60,13 +63,42 @@ class TestRepositoryStructure(unittest.TestCase):
     def test_all_supported_methods_present(self) -> None:
         baselines_dir = REPO_ROOT / "experiment" / "baselines"
         self.assertEqual(list_methods(), METHODS)
-        self.assertEqual(METHODS, ("base", "flow_dpo", "flow_grpo", "dgpo", "rect_flow"))
+        self.assertEqual(
+            METHODS,
+            (
+                "base",
+                "flow_dpo",
+                "flow_grpo",
+                "dgpo",
+                "linear_dpo",
+                "pnapo",
+                "pfm",
+                "pc_diffusion",
+                "flowchef",
+                "fk_flow",
+                "ogfm",
+                "steering_field",
+                "alignflow",
+                "fmrg",
+                "mfm",
+                "rect_flow",
+            ),
+        )
         for removed in ("tdp", "sr_flow_r1", "sr_flow_r2"):
             self.assertNotIn(removed, METHOD_SPECS)
             self.assertFalse((baselines_dir / f"{removed}.py").exists())
+        self.assertFalse((REPO_ROOT / "papers" / "generative_modeling_via_drifting_arxiv2026.pdf").exists())
+        registry = get_model_registry()
         for method in METHODS:
             self.assertIn(method, METHOD_SPECS)
+            self.assertIn(method, registry)
+            self.assertIsNotNone(get_model(method))
             self.assertTrue((baselines_dir / f"{method}.py").is_file(), f"Missing baseline module: {method}.py")
+        for method in TRAINABLE_METHODS:
+            self.assertTrue(callable(get_trainer(method)))
+        for method in INFERENCE_ONLY_METHODS:
+            with self.assertRaises(ValueError):
+                get_trainer(method)
 
 
 class TestProtocolAndManifests(unittest.TestCase):

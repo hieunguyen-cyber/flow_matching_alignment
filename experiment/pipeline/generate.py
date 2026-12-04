@@ -154,63 +154,76 @@ def sample_batch(
                 z = torch.randn((1, channels, latent_dim, latent_dim), device=device, dtype=state_dtype)
                 z = z * float(getattr(pipe.scheduler, "init_noise_sigma", 1.0))
                 ratios: List[float] = []
-                for j, t in enumerate(pipe.scheduler.timesteps):
-                    latent_input = torch.cat([z, z]).to(model_dtype)
-                    if hasattr(pipe.scheduler, "scale_model_input"):
-                        latent_input = pipe.scheduler.scale_model_input(latent_input, t)
-                    denoiser = getattr(pipe, "unet", None) or getattr(pipe, "transformer", None)
-                    if hasattr(denoiser, "config") and getattr(denoiser, "__class__", None).__name__ == "UNet2DConditionModel":
-                        pred = denoiser(
-                            latent_input, t, encoder_hidden_states=context.to(model_dtype), return_dict=False
-                        )[0]
-                    else:
-                        pred = denoiser(
-                            hidden_states=latent_input,
-                            timestep=t.expand(latent_input.shape[0]),
-                            encoder_hidden_states=context.to(model_dtype),
-                            pooled_projections=pooled.to(model_dtype),
-                            return_dict=False,
-                        )[0]
-                    uncond, cond = pred.chunk(2)
-                    base_v = uncond + config.cfg_scale * (cond - uncond)
-                    if hasattr(pipe.scheduler, "sigmas") and len(pipe.scheduler.sigmas) > j:
-                        tau = pipe.scheduler.sigmas[j].to(device=device, dtype=torch.float32).reshape(1)
-                    else:
-                        tau = (t.float() / 1000.0).reshape(1)
-                    alpha_bar = None
-                    if hasattr(pipe, "scheduler") and hasattr(pipe.scheduler, "alphas_cumprod"):
-                        t_idx = int(t.item()) if isinstance(t, torch.Tensor) else int(t)
-                        t_idx = max(0, min(t_idx, len(pipe.scheduler.alphas_cumprod) - 1))
-                        alpha_bar = pipe.scheduler.alphas_cumprod[t_idx].to(device=device, dtype=torch.float32).reshape(1)
-                    if abs(scale) > 1e-8:
-                        delta_v = steering_model.compute_steering_drift(
-                            z_t=z,
-                            t=t,
-                            prompt_embeds=pp_cond.float(),
-                            v_base=base_v,
-                            sigma_t=tau,
-                            steering_scale=scale,
-                            schedule_name=schedule_name,
-                            context=context,
-                            pooled=pooled,
-                            alpha_bar=alpha_bar,
-                            prompt_text=prompt_str,
-                            cfg_scale=config.cfg_scale,
-                            step_idx=j,
-                            total_steps=config.steps,
-                        ).to(base_v.dtype)
-                    else:
-                        delta_v = torch.zeros_like(base_v)
-                    corr_norm = float(delta_v.float().norm().item())
-                    base_norm = float(base_v.float().norm().item()) + 1e-8
-                    ratios.append(corr_norm / base_norm)
-                    steered_v = base_v + delta_v
-                    scheduler_input = (
-                        z.to(model_dtype)
-                        if config.sampler == "ddim" and getattr(pipe, "unet", None) is not None
-                        else z
-                    )
-                    z = pipe.scheduler.step(steered_v, t, scheduler_input, return_dict=False)[0].to(state_dtype)
+                if hasattr(steering_model, "sample_particles_sd35") and getattr(pipe, "transformer", None) is not None:
+                    z = steering_model.sample_particles_sd35(
+                        pipe,
+                        z_init=z,
+                        context=context,
+                        pooled=pooled,
+                        prompt_text=prompt_str,
+                        cfg_scale=config.cfg_scale,
+                        steps=config.steps,
+                    ).to(state_dtype)
+                else:
+                    for j, t in enumerate(pipe.scheduler.timesteps):
+                        latent_input = torch.cat([z, z]).to(model_dtype)
+                        if hasattr(pipe.scheduler, "scale_model_input"):
+                            latent_input = pipe.scheduler.scale_model_input(latent_input, t)
+                        denoiser = getattr(pipe, "unet", None) or getattr(pipe, "transformer", None)
+                        if hasattr(denoiser, "config") and getattr(denoiser, "__class__", None).__name__ == "UNet2DConditionModel":
+                            pred = denoiser(
+                                latent_input, t, encoder_hidden_states=context.to(model_dtype), return_dict=False
+                            )[0]
+                        else:
+                            pred = denoiser(
+                                hidden_states=latent_input,
+                                timestep=t.expand(latent_input.shape[0]),
+                                encoder_hidden_states=context.to(model_dtype),
+                                pooled_projections=pooled.to(model_dtype),
+                                return_dict=False,
+                            )[0]
+                        uncond, cond = pred.chunk(2)
+                        base_v = uncond + config.cfg_scale * (cond - uncond)
+                        if hasattr(pipe.scheduler, "sigmas") and len(pipe.scheduler.sigmas) > j:
+                            tau = pipe.scheduler.sigmas[j].to(device=device, dtype=torch.float32).reshape(1)
+                        else:
+                            tau = (t.float() / 1000.0).reshape(1)
+                        alpha_bar = None
+                        if hasattr(pipe, "scheduler") and hasattr(pipe.scheduler, "alphas_cumprod"):
+                            t_idx = int(t.item()) if isinstance(t, torch.Tensor) else int(t)
+                            t_idx = max(0, min(t_idx, len(pipe.scheduler.alphas_cumprod) - 1))
+                            alpha_bar = pipe.scheduler.alphas_cumprod[t_idx].to(device=device, dtype=torch.float32).reshape(1)
+                        if abs(scale) > 1e-8:
+                            delta_v = steering_model.compute_steering_drift(
+                                z_t=z,
+                                t=t,
+                                prompt_embeds=pp_cond.float(),
+                                v_base=base_v,
+                                sigma_t=tau,
+                                steering_scale=scale,
+                                schedule_name=schedule_name,
+                                context=context,
+                                pooled=pooled,
+                                alpha_bar=alpha_bar,
+                                prompt_text=prompt_str,
+                                cfg_scale=config.cfg_scale,
+                                step_idx=j,
+                                total_steps=config.steps,
+                            ).to(base_v.dtype)
+                        else:
+                            delta_v = torch.zeros_like(base_v)
+                        corr_norm = float(delta_v.float().norm().item())
+                        base_norm = float(base_v.float().norm().item()) + 1e-8
+                        ratios.append(corr_norm / base_norm)
+                        steered_v = base_v + delta_v
+                        scheduler_input = (
+                            z.to(model_dtype)
+                            if config.sampler == "ddim" and getattr(pipe, "unet", None) is not None
+                            else z
+                        )
+                        z = pipe.scheduler.step(steered_v, t, scheduler_input, return_dict=False)[0].to(state_dtype)
+                if hasattr(steering_model, "refine_clean_latent"):
+                    z = steering_model.refine_clean_latent(z, prompt_embeds=pp_cond.float()).to(state_dtype)
                 vae_scale = getattr(pipe.vae.config, "scaling_factor", 0.18215) or 0.18215
                 shift = getattr(pipe.vae.config, "shift_factor", 0.0) or 0.0
                 decoded = pipe.vae.decode((z / vae_scale + shift).to(pipe.vae.dtype), return_dict=False)[0]
@@ -330,6 +343,7 @@ def execute_generate(state: SessionState, method: str, seed: int) -> List[Dict[s
     import torch
     from tqdm.auto import tqdm
 
+    from experiment.config import INFERENCE_ONLY_METHODS, STEERING_ACTIVE_METHODS
     from experiment.models.base_sd3 import load_native_generation
 
     cfg = state.config
@@ -338,7 +352,7 @@ def execute_generate(state: SessionState, method: str, seed: int) -> List[Dict[s
     root = cfg.run_root / f"seed_{seed}" / "images" / method
     root.mkdir(parents=True, exist_ok=True)
     checkpoint: Optional[str] = None
-    if method != "base":
+    if method not in INFERENCE_ONLY_METHODS:
         ckpt_manifest = json.loads(
             (cfg.run_root / f"seed_{seed}" / "checkpoints" / method / "train_manifest.json").read_text(
                 encoding="utf-8"
@@ -384,7 +398,7 @@ def execute_generate(state: SessionState, method: str, seed: int) -> List[Dict[s
             nfe["batch_elements"] += int(x.shape[0]) if x is not None else 1
 
         hook = pipe.transformer.register_forward_pre_hook(count_forward, with_kwargs=True)
-        scale = 0.0
+        scale = 1.0 if method in STEERING_ACTIVE_METHODS else 0.0
         started = time.perf_counter()
         last_sample_seconds = 60.0
         new_images = 0

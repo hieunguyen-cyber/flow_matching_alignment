@@ -27,6 +27,7 @@ from experiment.core.lora import (
     SD35_LORA_TARGET_MODULES,
     SD35DenoiserWrapper,
     compute_lora_b_norm,
+    disable_lora,
     enable_grad_checkpointing_for_lora,
     inject_sd35_lora_adapters,
     save_unified_lora_checkpoint,
@@ -68,20 +69,39 @@ def compute_gaussian_step_log_ratio(
     return dot_term - norm_sq
 
 
+def compute_gaussian_step_kl(
+    mu_active: Tensor,
+    mu_ref: Tensor,
+    sigma_noise: float,
+) -> Tensor:
+    """Closed-form per-element dimension-normalized Gaussian KL divergence D_KL(pi_theta || pi_ref).
+
+    Algebraically identical to Flow-GRPO (Liu et al., NeurIPS 2025, Eq. 5 & Sec. 5.3):
+        (|dt| / 2) * (sigma_t * (1 - t) / (2t) + 1 / sigma_t)^2 * mean((v_theta - v_ref)^2).
+    """
+    dims = tuple(range(1, mu_active.ndim))
+    diff_sq = (mu_active.float() - mu_ref.detach().float()).square()
+    return torch.mean(diff_sq, dim=dims) / (2.0 * sigma_noise**2 + 1e-8)
+
+
 class FlowGRPOAdapter:
     """Baseline adapter for Flow-GRPO SDE group rollouts."""
 
     def __init__(
         self,
         group_size: int = 4,
-        sde_noise_scale: float = 0.1,
-        clip_eps: float = 0.2,
+        sde_noise_scale: float = 0.7,
+        clip_eps: float = 1e-4,
         subsample_steps: int = 4,
+        kl_beta: float = 0.01,
+        ppo_epochs: int = 2,
     ) -> None:
         self.group_size = group_size
         self.sde_noise_scale = float(sde_noise_scale)
         self.clip_eps = float(clip_eps)
         self.subsample_steps = int(subsample_steps)
+        self.kl_beta = float(kl_beta)
+        self.ppo_epochs = max(1, int(ppo_epochs))
         self.rollout_means: List[Tensor] = []
 
     def generate_group_rollouts(
@@ -139,8 +159,10 @@ def train_sd35_flow_grpo(
     model_id: str = DEFAULT_SD35_MODEL_ID,
     steps: int = 20,
     group_size: int = 4,
-    sde_noise_scale: float = 0.1,
-    clip_eps: float = 0.2,
+    sde_noise_scale: float = 0.7,
+    clip_eps: float = 1e-4,
+    kl_beta: float = 0.01,
+    ppo_epochs: int = 2,
     subsample_steps: int = 4,
     rollout_steps: int = 8,
     resolution: int = 512,
@@ -212,6 +234,8 @@ def train_sd35_flow_grpo(
         sde_noise_scale=float(sde_noise_scale),
         clip_eps=float(clip_eps),
         subsample_steps=int(subsample_steps),
+        kl_beta=float(kl_beta),
+        ppo_epochs=int(ppo_epochs),
     )
 
     if torch.cuda.is_available():
@@ -245,45 +269,72 @@ def train_sd35_flow_grpo(
             advantages = compute_group_advantages(rewards)
 
         step_indices = torch.randperm(num_steps)[:num_train].tolist()
-        optimizer.zero_grad(set_to_none=True)
-        total_loss_val = 0.0
-        for k in step_indices:
-            s_k = float(sigmas[k])
-            s_next = float(sigmas[k + 1])
-            dt = s_next - s_k
-            sigma_for_denom = float(sigmas[1]) if s_k == 1.0 else s_k
-            std_t = adapter.sde_noise_scale * math.sqrt(s_k / max(1.0 - sigma_for_denom, 1e-12))
-            sigma_noise = std_t * math.sqrt(abs(dt))
-            x_k = states[k]
-            xi_k = noises[k]
-            mu_old = adapter.rollout_means[k].detach()
-            g_count = x_k.shape[0]
-            micro = 1 if dev.type == "cuda" and g_count > 1 else g_count
-            for g0 in range(0, g_count, micro):
-                g1 = min(g_count, g0 + micro)
-                v_act = wrapper(x_k[g0:g1], s_k, ctx)
-                mu_act = (
-                    x_k[g0:g1] * (1.0 + std_t**2 / (2.0 * s_k) * dt)
-                    + v_act * (1.0 + std_t**2 * (1.0 - s_k) / (2.0 * s_k)) * dt
-                )
-                log_ratio = compute_gaussian_step_log_ratio(
-                    mu_active=mu_act,
-                    mu_old=mu_old[g0:g1],
-                    xi_k=xi_k[g0:g1],
-                    sigma_noise=sigma_noise,
-                )
-                ratio = torch.exp(torch.clamp(log_ratio, -10.0, 10.0))
-                adv = advantages[g0:g1].to(ratio.device)
-                surr1 = ratio * adv
-                surr2 = torch.clamp(ratio, 1.0 - adapter.clip_eps, 1.0 + adapter.clip_eps) * adv
-                micro_loss = -torch.sum(torch.min(surr1, surr2)) / float(g_count)
-                (micro_loss / float(num_train)).backward()
-                total_loss_val += float(micro_loss.item()) / float(num_train)
+        ref_means: Dict[int, Tensor] = {}
+        if adapter.kl_beta > 0.0:
+            with torch.no_grad(), disable_lora(wrapper):
+                for k in step_indices:
+                    s_k = float(sigmas[k])
+                    s_next = float(sigmas[k + 1])
+                    dt = s_next - s_k
+                    sigma_for_denom = float(sigmas[1]) if s_k == 1.0 else s_k
+                    std_t = adapter.sde_noise_scale * math.sqrt(s_k / max(1.0 - sigma_for_denom, 1e-12))
+                    x_k = states[k]
+                    v_ref = wrapper(x_k, s_k, ctx)
+                    ref_means[k] = (
+                        x_k * (1.0 + std_t**2 / (2.0 * s_k) * dt)
+                        + v_ref * (1.0 + std_t**2 * (1.0 - s_k) / (2.0 * s_k)) * dt
+                    ).detach()
 
-        if max_grad_norm > 0:
-            torch.nn.utils.clip_grad_norm_(lora_params, max_norm=max_grad_norm, error_if_nonfinite=True)
-        optimizer.step()
-        final_loss = total_loss_val
+        epoch_losses: List[float] = []
+        for _epoch in range(adapter.ppo_epochs):
+            optimizer.zero_grad(set_to_none=True)
+            total_loss_val = 0.0
+            for k in step_indices:
+                s_k = float(sigmas[k])
+                s_next = float(sigmas[k + 1])
+                dt = s_next - s_k
+                sigma_for_denom = float(sigmas[1]) if s_k == 1.0 else s_k
+                std_t = adapter.sde_noise_scale * math.sqrt(s_k / max(1.0 - sigma_for_denom, 1e-12))
+                sigma_noise = std_t * math.sqrt(abs(dt))
+                x_k = states[k]
+                xi_k = noises[k]
+                mu_old = adapter.rollout_means[k].detach()
+                mu_ref_k = ref_means.get(k)
+                g_count = x_k.shape[0]
+                micro = 1 if dev.type == "cuda" and g_count > 1 else g_count
+                for g0 in range(0, g_count, micro):
+                    g1 = min(g_count, g0 + micro)
+                    v_act = wrapper(x_k[g0:g1], s_k, ctx)
+                    mu_act = (
+                        x_k[g0:g1] * (1.0 + std_t**2 / (2.0 * s_k) * dt)
+                        + v_act * (1.0 + std_t**2 * (1.0 - s_k) / (2.0 * s_k)) * dt
+                    )
+                    log_ratio = compute_gaussian_step_log_ratio(
+                        mu_active=mu_act,
+                        mu_old=mu_old[g0:g1],
+                        xi_k=xi_k[g0:g1],
+                        sigma_noise=sigma_noise,
+                    )
+                    ratio = torch.exp(torch.clamp(log_ratio, -10.0, 10.0))
+                    adv = advantages[g0:g1].to(ratio.device)
+                    surr1 = ratio * adv
+                    surr2 = torch.clamp(ratio, 1.0 - adapter.clip_eps, 1.0 + adapter.clip_eps) * adv
+                    ppo_loss = -torch.sum(torch.min(surr1, surr2)) / float(g_count)
+                    if adapter.kl_beta > 0.0 and mu_ref_k is not None:
+                        kl_loss = torch.sum(
+                            compute_gaussian_step_kl(mu_act, mu_ref_k[g0:g1], sigma_noise)
+                        ) / float(g_count)
+                        micro_loss = ppo_loss + adapter.kl_beta * kl_loss
+                    else:
+                        micro_loss = ppo_loss
+                    (micro_loss / float(num_train)).backward()
+                    total_loss_val += float(micro_loss.item()) / float(num_train)
+
+            if max_grad_norm > 0:
+                torch.nn.utils.clip_grad_norm_(lora_params, max_norm=max_grad_norm, error_if_nonfinite=True)
+            optimizer.step()
+            epoch_losses.append(total_loss_val)
+        final_loss = float(sum(epoch_losses) / max(1, len(epoch_losses)))
         if step_logger is not None:
             step_logger(out_path, step, final_loss, t0)
         else:
@@ -316,6 +367,8 @@ def train_sd35_flow_grpo(
             "group_size": group_size,
             "sde_noise_scale": sde_noise_scale,
             "clip_eps": clip_eps,
+            "kl_beta": kl_beta,
+            "ppo_epochs": ppo_epochs,
             "subsample_steps": subsample_steps,
             "lr": lr,
             "rank": rank,

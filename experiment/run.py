@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from experiment.baselines import METHOD_SPECS, list_methods, train_sd35_method
-from experiment.config import INFERENCE_ONLY_METHODS, METHODS, VALID_STAGES, ExperimentConfig
+from experiment.config import (
+    INFERENCE_ONLY_METHODS,
+    METHODS,
+    OFFLINE_CACHE_METHODS,
+    VALID_STAGES,
+    ExperimentConfig,
+)
 from experiment.core.utils import artifact_hash, clear_vram, save_json
 from experiment.pipeline.evaluate import execute_score
 from experiment.pipeline.generate import (
@@ -64,7 +70,7 @@ def execute_train(state: SessionState, method: str, seed: int) -> Dict[str, Any]
         device=cfg.train_device,
         dtype=torch.float16,
     )
-    if method == "flow_dpo":
+    if method in OFFLINE_CACHE_METHODS:
         cache_path = cfg.run_root / "preference_cache.pt"
         if cache_path.with_suffix(".sha256").read_text(encoding="utf-8") != artifact_hash(cache_path):
             raise ValueError("Cache hash mismatch")
