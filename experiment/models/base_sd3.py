@@ -351,14 +351,13 @@ def load_native_generation(
     embedding_loader: Callable[[str], Tuple[torch.Tensor, ...]],
     train_device: Union[str, torch.device],
     aux_device: Union[str, torch.device],
-    variant: str = "base",
+    variant: str = "rect_flow",
     checkpoint: Optional[Union[str, Path]] = None,
-    sr_mode: str = "tangent_lookahead",
     hf_token: Optional[str] = None,
     model_revision: Optional[str] = None,
     **kwargs: Any,
 ) -> Tuple[Any, UnifiedFlowMatchingSteeringInterface]:
-    """Loads cached SD3.5 pipeline + method-specific LoRA/sidecar/steerer for generation."""
+    """Loads cached SD3.5 pipeline + method-specific LoRA checkpoint for generation."""
     from experiment.models import get_model
 
     if config.dry_run or config.drop_t5:
@@ -373,7 +372,7 @@ def load_native_generation(
         hf_token=hf_token,
         model_revision=model_revision,
     )
-    steerer = get_model(variant, **({"sr_mode": sr_mode} if variant == "sr_flow_r1" else {}))
+    steerer = get_model(variant)
     if variant in ("flow_dpo", "flow_grpo", "dgpo", "rect_flow"):
         if not checkpoint:
             raise FileNotFoundError(variant)
@@ -383,12 +382,8 @@ def load_native_generation(
             expected_variant=variant,
             expected_family="sd35",
         )
-    elif variant in ("tdp", "sr_flow_r2"):
-        if not checkpoint:
-            raise FileNotFoundError(variant)
-        steerer.load_checkpoint(Path(checkpoint))
     steerer.to(train_device)
     steerer.prepare_pipeline(pipe, device=train_device)
-    if variant in ("flow_dpo", "flow_grpo", "dgpo", "rect_flow", "tdp", "sr_flow_r2"):
+    if variant in ("flow_dpo", "flow_grpo", "dgpo", "rect_flow"):
         assert_nonzero_adapter_or_sidecar(variant, denoiser=pipe.transformer, steering_model=steerer)
     return pipe, steerer

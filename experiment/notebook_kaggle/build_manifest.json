@@ -40,30 +40,6 @@
     "sha256": "4d275b8aab6c1e558c3307afa46987797e34a444c437bd6e16ea018249ef8574"
   },
   {
-    "file": "05_TDP.ipynb",
-    "role": "method",
-    "method": "tdp",
-    "cells": 45,
-    "bytes": 379264,
-    "sha256": "dc62480eadc9844392c34c9090293f6c37f89c71f57aac0efbfdda65d482a66e"
-  },
-  {
-    "file": "06_SR_FLOW_R1.ipynb",
-    "role": "method",
-    "method": "sr_flow_r1",
-    "cells": 44,
-    "bytes": 357219,
-    "sha256": "c04f9e00749cd58ead43044ac7f7a5c5d5d2162c639557921922ae24e9bff901"
-  },
-  {
-    "file": "07_SR_FLOW_R2.ipynb",
-    "role": "method",
-    "method": "sr_flow_r2",
-    "cells": 50,
-    "bytes": 409906,
-    "sha256": "ae895f81830ad807f3e905164ebf63b321053b094a645abc2c50aa6d9d5b8cb7"
-  },
-  {
     "file": "08_RECT_FLOW.ipynb",
     "role": "method",
     "method": "rect_flow",

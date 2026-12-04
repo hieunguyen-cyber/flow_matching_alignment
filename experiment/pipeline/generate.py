@@ -338,7 +338,7 @@ def execute_generate(state: SessionState, method: str, seed: int) -> List[Dict[s
     root = cfg.run_root / f"seed_{seed}" / "images" / method
     root.mkdir(parents=True, exist_ok=True)
     checkpoint: Optional[str] = None
-    if method not in ("base", "sr_flow_r1"):
+    if method != "base":
         ckpt_manifest = json.loads(
             (cfg.run_root / f"seed_{seed}" / "checkpoints" / method / "train_manifest.json").read_text(
                 encoding="utf-8"
@@ -374,7 +374,6 @@ def execute_generate(state: SessionState, method: str, seed: int) -> List[Dict[s
             aux_device=cfg.aux_device,
             variant=method,
             checkpoint=checkpoint,
-            sr_mode=proto["sr_mode"],
             hf_token=os.environ.get("HF_TOKEN") or None,
             model_revision=state.model_revision,
         )
@@ -385,7 +384,7 @@ def execute_generate(state: SessionState, method: str, seed: int) -> List[Dict[s
             nfe["batch_elements"] += int(x.shape[0]) if x is not None else 1
 
         hook = pipe.transformer.register_forward_pre_hook(count_forward, with_kwargs=True)
-        scale = proto["steering_scale"] if method in ("tdp", "sr_flow_r1", "sr_flow_r2") else 0.0
+        scale = 0.0
         started = time.perf_counter()
         last_sample_seconds = 60.0
         new_images = 0

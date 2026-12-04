@@ -18,24 +18,20 @@ SOURCE_SHA256: str = "ca4dfbe6b25664f13312bf9730408d0dd5d2a0cb22220ab4d7422ebf6e
 ORIGINAL_NOTEBOOK_SHA256: str = "f08694b0a95a5a297af22a1fbf4f32f7e26220a504f245921782715c8b996ab7"
 SPLIT_SOURCE_SHA256: str = "d132e024c49c0875c210b5e0aa884cc1526103bb9398972ec58b607bad6d6b0f"
 
-# Canonical method ordering
+# Canonical method ordering (rect_flow is the primary method; others are baselines)
+PRIMARY_METHOD: str = "rect_flow"
 METHODS: Tuple[str, ...] = (
     "base",
     "flow_dpo",
     "flow_grpo",
     "dgpo",
-    "tdp",
-    "sr_flow_r1",
-    "sr_flow_r2",
     "rect_flow",
 )
-INFERENCE_ONLY_METHODS: Tuple[str, ...] = ("base", "sr_flow_r1")
+INFERENCE_ONLY_METHODS: Tuple[str, ...] = ("base",)
 TRAINABLE_METHODS: Tuple[str, ...] = (
     "flow_dpo",
     "flow_grpo",
     "dgpo",
-    "tdp",
-    "sr_flow_r2",
     "rect_flow",
 )
 VALID_STAGES: Tuple[str, ...] = ("prepare", "train", "generate", "score", "report", "all")
@@ -50,8 +46,6 @@ DEFAULT_PROTOCOL_CONFIG: Dict[str, Any] = {
     "sampling_steps": 20,
     "rollout_steps": 8,
     "cfg": 5.0,
-    "sr_mode": "tangent_lookahead",
-    "steering_scale": 0.5,
     "training_seeds": [2026, 2027, 2028],
     "image_seeds": [42, 43, 44, 45],
     "data_seed": 2026,
@@ -70,12 +64,6 @@ DEFAULT_PROTOCOL_CONFIG: Dict[str, Any] = {
             "rank": 8,
             "alpha": 8.0,
             "beta": 2000.0,
-        },
-        "tdp": {
-            "steps": 256,
-            "batch_size": 1,
-            "grad_accum": 2,
-            "lr": 5e-5,
         },
         "flow_grpo": {
             "steps": 100,
@@ -100,12 +88,6 @@ DEFAULT_PROTOCOL_CONFIG: Dict[str, Any] = {
             "alpha": 8.0,
             "delta": 0.05,
             "p_full": 0.25,
-        },
-        "sr_flow_r2": {
-            "collect_steps": 25,
-            "steps": 256,
-            "batch_size": 1,
-            "lr": 1e-4,
         },
     },
 }
@@ -133,7 +115,7 @@ def load_exclusion_manifests(data_dir: Optional[Path] = None) -> Dict[str, Any]:
 class ExperimentConfig:
     """Runtime configuration for running any stage of the SD3.5 benchmark."""
 
-    method: str = "base"
+    method: str = "rect_flow"
     stage: str = "all"
     role: str = "method"  # "prepare" | "method" | "report"
     run_root: Path = field(

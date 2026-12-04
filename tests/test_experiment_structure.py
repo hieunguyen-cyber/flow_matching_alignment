@@ -29,11 +29,11 @@ from experiment.setup import initialize_protocol, selected_artifact, validate_pr
 
 class TestRepositoryStructure(unittest.TestCase):
     def test_kaggle_notebooks_preserved_with_sha256(self) -> None:
-        nb_dir = REPO_ROOT / "notebook_kaggle"
+        nb_dir = REPO_ROOT / "experiment" / "notebook_kaggle"
         manifest_path = nb_dir / "build_manifest.json"
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(manifest), 10)
+        self.assertEqual(len(manifest), 7)
         for entry in manifest:
             nb_path = nb_dir / entry["file"]
             self.assertTrue(nb_path.is_file(), f"Missing notebook: {nb_path}")
@@ -57,9 +57,13 @@ class TestRepositoryStructure(unittest.TestCase):
             self.assertNotIn("fa_baselines_", source, f"Leftover mangled prefix in {py_file}")
             self.assertNotIn("fa_sd35_trainers__", source, f"Leftover mangled prefix in {py_file}")
 
-    def test_all_eight_baselines_present(self) -> None:
+    def test_all_supported_methods_present(self) -> None:
         baselines_dir = REPO_ROOT / "experiment" / "baselines"
         self.assertEqual(list_methods(), METHODS)
+        self.assertEqual(METHODS, ("base", "flow_dpo", "flow_grpo", "dgpo", "rect_flow"))
+        for removed in ("tdp", "sr_flow_r1", "sr_flow_r2"):
+            self.assertNotIn(removed, METHOD_SPECS)
+            self.assertFalse((baselines_dir / f"{removed}.py").exists())
         for method in METHODS:
             self.assertIn(method, METHOD_SPECS)
             self.assertTrue((baselines_dir / f"{method}.py").is_file(), f"Missing baseline module: {method}.py")
@@ -116,7 +120,7 @@ class TestProtocolAndManifests(unittest.TestCase):
     def test_dry_validate_initializes_session_state(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = ExperimentConfig(
-                method="tdp",
+                method="rect_flow",
                 stage="all",
                 run_root=Path(tmp) / "run",
                 run_experiment=False,
@@ -139,7 +143,7 @@ class TestCLI(unittest.TestCase):
 
     def test_cli_dry_validate_subprocess(self) -> None:
         proc = subprocess.run(
-            [sys.executable, "-m", "experiment.run", "--method", "sr_flow_r2", "--stage", "all", "--dry-validate"],
+            [sys.executable, "-m", "experiment.run", "--method", "rect_flow", "--stage", "all", "--dry-validate"],
             cwd=str(REPO_ROOT),
             capture_output=True,
             text=True,

@@ -450,8 +450,8 @@ def prepare_shared_assets(state: SessionState) -> bool:
     import torch
 
     cfg = state.config
-    need_pairs = cfg.role == "prepare" or cfg.method in ("flow_dpo", "tdp")
-    need_online = cfg.role == "prepare" or cfg.method in ("flow_grpo", "dgpo", "rect_flow", "sr_flow_r2")
+    need_pairs = cfg.role == "prepare" or cfg.method == "flow_dpo"
+    need_online = cfg.role == "prepare" or cfg.method in ("flow_grpo", "dgpo", "rect_flow")
 
     pair_path = cfg.run_root / "preference_cache.pt"
     pair_ok = pair_path.exists() and pair_path.with_suffix(".sha256").exists()

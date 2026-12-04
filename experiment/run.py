@@ -64,7 +64,7 @@ def execute_train(state: SessionState, method: str, seed: int) -> Dict[str, Any]
         device=cfg.train_device,
         dtype=torch.float16,
     )
-    if method in ("flow_dpo", "tdp"):
+    if method == "flow_dpo":
         cache_path = cfg.run_root / "preference_cache.pt"
         if cache_path.with_suffix(".sha256").read_text(encoding="utf-8") != artifact_hash(cache_path):
             raise ValueError("Cache hash mismatch")
@@ -96,8 +96,6 @@ def execute_train(state: SessionState, method: str, seed: int) -> Dict[str, Any]
             ),
         )
         opts["rollout_cfg_scale" if method == "dgpo" else "cfg_scale"] = proto["cfg"]
-        if method == "sr_flow_r2":
-            opts["sr_mode"] = proto["sr_mode"]
 
     active_label = f"{method}/seed_{seed}"
     bar = tqdm(total=opts["steps"], desc=active_label, unit="iteration")
@@ -238,7 +236,7 @@ def run_scoring(state: SessionState) -> None:
 
 
 def run_report(state: SessionState) -> Dict[int, List[Dict[str, Any]]]:
-    """Runs paired prompt-level bootstrap comparison across all 8 methods for active seeds."""
+    """Runs paired prompt-level bootstrap comparison across all benchmark methods for active seeds."""
     results: Dict[int, List[Dict[str, Any]]] = {}
     if not state.config.run_experiment:
         return results
@@ -292,9 +290,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--method",
         type=str,
-        default="base",
+        default="rect_flow",
         choices=list(METHODS),
-        help="Benchmark method to run (ignored for --stage prepare/report).",
+        help="Benchmark method to run (default: rect_flow; ignored for --stage prepare/report).",
     )
     parser.add_argument(
         "--stage",

@@ -186,23 +186,3 @@ def assert_nonzero_adapter_or_sidecar(
                         raise ValueError(
                             f"Zero-scale LoRA checkpoint detected for '{variant}' at '{mname}': scale={scale_val}"
                         )
-    elif v_norm in ("tdp", "tpd", "tpd_v4"):
-        sidecar = getattr(steering_model, "sidecar", None)
-        out_layer = getattr(sidecar, "output", None) or getattr(sidecar, "conv_out", None)
-        if out_layer is None or not hasattr(out_layer, "weight"):
-            raise ValueError(f"Missing sidecar output layer for '{variant}'")
-        if not torch.isfinite(out_layer.weight).all():
-            raise ValueError(f"Non-finite sidecar output weights detected for '{variant}'")
-        out_norm = float(out_layer.weight.detach().float().norm().item())
-        if out_norm <= 1e-12:
-            raise ValueError(f"Zero-drift sidecar detected for '{variant}': output weight norm={out_norm}")
-    elif v_norm in ("sr_flow_r2", "sr_flow_regime2"):
-        sidecar = getattr(steering_model, "sidecar", None)
-        out_layer = getattr(sidecar, "proj_out", None) or getattr(sidecar, "conv_out", None)
-        if out_layer is None or not hasattr(out_layer, "weight"):
-            raise ValueError(f"Missing sidecar proj_out layer for '{variant}'")
-        if not torch.isfinite(out_layer.weight).all():
-            raise ValueError(f"Non-finite sidecar proj_out weights detected for '{variant}'")
-        out_norm = float(out_layer.weight.detach().float().norm().item())
-        if out_norm <= 1e-12:
-            raise ValueError(f"Zero-drift sidecar detected for '{variant}': proj_out weight norm={out_norm}")

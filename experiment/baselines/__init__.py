@@ -1,4 +1,4 @@
-"""Registry and dispatcher for all 8 SD3.5 benchmark baselines."""
+"""Registry and dispatcher for SD3.5 benchmark methods (ReCT-Flow + baselines)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class MethodSpec:
     name: str
     requires_training: bool
     uses_preference_cache: bool
-    uses_steering_scale: bool
+    is_primary: bool
     description: str
 
 
@@ -25,57 +25,36 @@ METHOD_SPECS: Dict[str, MethodSpec] = {
         name="base",
         requires_training=False,
         uses_preference_cache=False,
-        uses_steering_scale=False,
-        description="Frozen SD3.5-Medium baseline without alignment or steering.",
+        is_primary=False,
+        description="Frozen SD3.5-Medium baseline without alignment.",
     ),
     "flow_dpo": MethodSpec(
         name="flow_dpo",
         requires_training=True,
         uses_preference_cache=True,
-        uses_steering_scale=False,
+        is_primary=False,
         description="Offline Flow-DPO LoRA alignment on preference pairs.",
     ),
     "flow_grpo": MethodSpec(
         name="flow_grpo",
         requires_training=True,
         uses_preference_cache=False,
-        uses_steering_scale=False,
+        is_primary=False,
         description="Online Flow-GRPO LoRA alignment with SDE group rollouts.",
     ),
     "dgpo": MethodSpec(
         name="dgpo",
         requires_training=True,
         uses_preference_cache=False,
-        uses_steering_scale=False,
+        is_primary=False,
         description="Online DGPO LoRA alignment with deterministic ODE group rollouts.",
-    ),
-    "tdp": MethodSpec(
-        name="tdp",
-        requires_training=True,
-        uses_preference_cache=True,
-        uses_steering_scale=True,
-        description="Offline TPD-V4 trajectory preference direction sidecar.",
-    ),
-    "sr_flow_r1": MethodSpec(
-        name="sr_flow_r1",
-        requires_training=False,
-        uses_preference_cache=False,
-        uses_steering_scale=True,
-        description="Training-free SR-Flow Regime 1 test-time reward guidance.",
-    ),
-    "sr_flow_r2": MethodSpec(
-        name="sr_flow_r2",
-        requires_training=True,
-        uses_preference_cache=False,
-        uses_steering_scale=True,
-        description="SR-Flow Regime 2 amortized reward sidecar distilled from R1.",
     ),
     "rect_flow": MethodSpec(
         name="rect_flow",
         requires_training=True,
         uses_preference_cache=False,
-        uses_steering_scale=False,
-        description="Online ReCT-Flow LoRA with antithetic FD + Bernoulli/IPW correction.",
+        is_primary=True,
+        description="[Main] Online ReCT-Flow LoRA with antithetic FD + Bernoulli/IPW correction.",
     ),
 }
 
@@ -100,19 +79,11 @@ def get_trainer(method: str) -> Callable[..., Dict[str, Any]]:
         from experiment.baselines.dgpo import train_sd35_dgpo
 
         return train_sd35_dgpo
-    if name == "tdp":
-        from experiment.baselines.tdp import train_sd35_tdp
-
-        return train_sd35_tdp
-    if name == "sr_flow_r2":
-        from experiment.baselines.sr_flow_r2 import train_sd35_sr_flow_r2
-
-        return train_sd35_sr_flow_r2
     if name == "rect_flow":
         from experiment.baselines.rect_flow import train_sd35_rect_flow
 
         return train_sd35_rect_flow
-    if name in ("base", "sr_flow_r1"):
+    if name == "base":
         raise ValueError(f"Method '{name}' is inference-only and has no trainer")
     raise ValueError(f"Unknown method '{method}'. Expected one of {METHODS}")
 
